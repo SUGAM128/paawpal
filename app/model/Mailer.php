@@ -16,7 +16,7 @@ class Mailer{
 		$mail->CharSet = 'UTF-8';
 		//$mail->SMTPDebug = 2; 
 		$mail->Username = "pawpal950@gmail.com";
-		$mail->Password = "xvbunpgmobpvfauu";
+		$mail->Password = "reyfcntgnvyhfsnr";
 		$mail->SetFrom("pawpal950@gmail.com");
 		$mail->Subject = $subject;
 		$mail->Body = $msg;

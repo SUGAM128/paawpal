@@ -1,68 +1,57 @@
 <?php 
 require_once(ROOT . "app/model/Base.php");
+
 class User extends Base
 {
-
+    // Login user by checking plain text password (not secure)
     function login($email, $password)
     {
-        // Sanitize user inputs to prevent SQL injection
         $email = mysqli_real_escape_string($this->connection, $email);
         $password = mysqli_real_escape_string($this->connection, $password);
 
-        // Prepare the SQL query to fetch user based on email
         $sql = "SELECT * FROM user WHERE email = '$email'";
         $result = mysqli_query($this->connection, $sql);
 
         if (mysqli_num_rows($result) > 0) {
             $user = mysqli_fetch_assoc($result);
-            // Check if the entered password matches the stored password
+
+            // Check plain text password match
             if ($user['password'] === $password) {
-                return $user; // Login successful
+                return $user;
             } else {
-                return "incorrect_password"; // Incorrect password
+                return "incorrect_password";
             }
         } else {
-            return "email_not_found"; // Email not found
+            return "email_not_found";
         }
     }
 
-
-
+    // Signup new user with plain text password (not secure)
     function signup($name, $email, $password, $phone, $state, $city)
     {
-        // Check if email already exists
-        $check_sql = "SELECT * FROM user WHERE email = '$email'";
-        $check_result = mysqli_query($this->connection, $check_sql);
+        $name = mysqli_real_escape_string($this->connection, $name);
+        $email = mysqli_real_escape_string($this->connection, $email);
+        $password = mysqli_real_escape_string($this->connection, $password);
+        $phone = mysqli_real_escape_string($this->connection, $phone);
+        $state = mysqli_real_escape_string($this->connection, $state);
+        $city = mysqli_real_escape_string($this->connection, $city);
 
-        if (mysqli_num_rows($check_result) > 0) {
-            // Email already registered
-            return false;
-        } else {
-            // Proceed with signup
-            $sql = "INSERT INTO user (name, email, password, phone, state, city) VALUES ('$name', '$email', '$password', '$phone','$state','$city')";
-            $result = mysqli_query($this->connection, $sql);
-
-            if ($result) {
-                return true;
-            } else {
-                return false;
-            }
+        // Check duplicates
+        if (mysqli_num_rows(mysqli_query($this->connection, "SELECT email FROM user WHERE email='$email'")) > 0) {
+            return "email_exists";
         }
-    }
+        if (mysqli_num_rows(mysqli_query($this->connection, "SELECT phone FROM user WHERE phone='$phone'")) > 0) {
+            return "phone_exists";
+        }
 
+        // Insert with plain text password
+        $sql = "INSERT INTO user (name, email, password, phone, state, city) 
+                VALUES ('$name', '$email', '$password', '$phone', '$state', '$city')";
 
-
-
-
-    function updateUser($name, $email, $password, $phone, $city)
-    {
-        $sql = "UPDATE user SET name = '$name', password = '$password' , phone = '$phone', city = '$city' WHERE email = $email";
-        $result = mysqli_query($this->connection, $sql);
-
-        if ($result) {
+        if (mysqli_query($this->connection, $sql)) {
             return true;
         } else {
-            return false;
+            return "db_error";
         }
     }
 }

@@ -142,18 +142,7 @@
         <input type="submit" class="btn btn-outline-light" value="Sign Up">
         <?php else: ?>
           <form method="POST" action="<?php echo $_SERVER['PHP_SELF']; ?>">
-    <div class="form-group">
-        <label for="otp">Enter OTP:</label>
-        <input type="text" class="form-control" id="otp" name="otp" required>
-
-        <!-- Trigger to let PHP know it's OTP verification -->
-        <input type="hidden" name="verifyOtp" value="true">
-
-        <button type="submit" class="btn btn-outline-light">Verify OTP</button>
-
-        <p></p>
-        <a href="#" onclick="history.back()">Didn't get OTP?</a>
-    </div>
+    
 </form>
 
 

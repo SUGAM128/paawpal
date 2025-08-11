@@ -1,4 +1,3 @@
-
 <?php
 require(ROOT . "/app/model/Pet.php");
 require(ROOT . "/app/model/User.php");
@@ -7,91 +6,100 @@ require(ROOT . "/app/model/Mailer.php");
 $Pet = new Pet();
 $User = new User();
 $Mailer = new Mailer();
-?>
 
-<?php
-//LOGIC TO APPROVE AND REJECT REQUESTS
-if (isset($_GET['adoptionId'])) {
+// ================== APPROVE & REJECT LOGIC ==================
+if (isset($_GET['adoptionId']) && isset($_GET['action']) && isset($_GET['petId'])) {
 
+    $adoptionId = $_GET['adoptionId'];
+    $petId = $_GET['petId'];
+    $action = $_GET['action'];
+    $ownerEmail = $_SESSION['user']['email'];
 
     // Get Adoption Data
-    $adoptionData = $Pet->get_data_by_constraint('adoption', 'id', $_GET['adoptionId'], true);
+    $adoptionData = $Pet->get_data_by_constraint('adoption', 'id', $adoptionId, true);
+    if (!$adoptionData) {
+        header("Location: /furreverfriends/requests?success=false");
+        exit();
+    }
 
-    //Get Adopter Data
+    // Get Adopter Data
     $adopterData = $Pet->get_data_by_constraint('user', 'email', $adoptionData[0]['adopter_id'], true);
+    if (!$adopterData) {
+        header("Location: /furreverfriends/requests?success=false");
+        exit();
+    }
 
+    // Get Pet Data
     $petData = $Pet->get_data_by_constraint('listed_pet', 'id', $adoptionData[0]['pet_id'], true);
+    if (!$petData) {
+        header("Location: /furreverfriends/requests?success=false");
+        exit();
+    }
 
-    // Get Owner's email
-    $ownerEmail = $_SESSION['user']['email'];
-    
-    //Approve Request Logic
-    //Approve Request Logic
-    if (isset($_GET['action']) && $_GET['action'] == 'Approve') {
-        $result = $Pet->approve_adoption($_GET['adoptionId'], $_GET['petId'], $_SESSION['user']['email']);
+    $adopterEmail = $adopterData[0]['email'];
+    $adopterName = $adopterData[0]['name'];
+    $petName = $petData[0]['name'];
+    $petGender = $petData[0]['gender'];
+    $petAge = $petData[0]['age'];
+
+    if ($action === 'Approve') {
+        $result = $Pet->approve_adoption($adoptionId, $petId, $ownerEmail);
         if ($result == 1) {
 
-            echo "<script> alert('Email Sent,Thank you for using our platform') </script>";
-            // Send email to adopter
+            // Email to Adopter
             $adopterSubject = "Adoption Request Approved";
             $adopterMessage = "Your adoption request for the following pet has been approved. <br><br>
-            
-            Pet Details:<br>
-            Name:  {$petData[0]['name']} <br>
-            Gender: {$petData[0]['gender']}<br>
-            Age: {$petData[0]['age']}<br>
-            Previous Owner Email: $ownerEmail<br><br>            
-            
-            Thank You for using our Website";
-            $Mailer->smtp_mailer($adoptionData[0]['adopter_id'], $adopterSubject, $adopterMessage);
+                <strong>Pet Details:</strong><br>
+                Name: $petName <br>
+                Gender: $petGender <br>
+                Age: $petAge <br>
+                Previous Owner Email: $ownerEmail <br><br>
+                Thank you for using our website.";
 
+            $Mailer->smtp_mailer($adopterEmail, $adopterSubject, $adopterMessage);
 
-            // Send email to owner
+            // Email to Owner
             $ownerSubject = "Your Pet is Adopted";
-            $ownerMessage = "Congratulations Your Pet {$petData[0]['name']} has been Adopted by {$adopterData[0]['name']}!!!";
+            $ownerMessage = "Congratulations! Your pet $petName has been adopted by $adopterName.";
             $Mailer->smtp_mailer($ownerEmail, $ownerSubject, $ownerMessage);
+
+            header("Location: /furreverfriends/requests?success=true");
+            exit();
         }
-    }
 
-    //Reject Request Logic
-    //Reject Request Logic
+    } elseif ($action === 'Reject') {
+        $result = $Pet->reject_adoption($adoptionId, $petId, $ownerEmail);
+        if ($result == 1) {
 
-    elseif (isset($_GET['action']) && $_GET['action'] == 'Reject') {
-        $result = $Pet->reject_adoption($_GET['adoptionId'], $_GET['petId'], $_SESSION['user']['email']);
-
-        if($result == 1){
-            echo "<script> alert('Email Sent,Thank you for using our platform') </script>";
+            // Email to Adopter
             $adopterSubject = "Adoption Request Rejected";
-            $adopterMessage = "Your adoption request has been Rejected.";
-            $Mailer->smtp_mailer($adoptionData[0]['$adopter_id'], $adopterSubject, $adopterMessage);
+            $adopterMessage = "We regret to inform you that your adoption request for $petName has been rejected.";
+            $Mailer->smtp_mailer($adopterEmail, $adopterSubject, $adopterMessage);
+
+            header("Location: /furreverfriends/requests?success=true");
+            exit();
         }
-        
-    } else {
-        header("Location: /furreverfriends/requests");
     }
 
-
-    // Redirect after processing
-    if ($result == 1) {
-        header("Location: /furreverfriends/requests?success=true");
-    } else {
-        header("Location: /furreverfriends/requests?success=false");
-    }
+    // If neither approve nor reject worked
+    header("Location: /furreverfriends/requests?success=false");
+    exit();
 }
 
-// Get all the pending requests for the current user
+// ================== GET PENDING REQUESTS ==================
 $requestData = $Pet->get_pending_requests($_SESSION['user']['email']);
 
 if ($requestData != null) {
-    for ($i = 0; $i < count($requestData); $i++) {
-        $temp = $Pet->get_data_by_constraint('listed_pet', 'id', $requestData[$i]['pet_id'], true);
-        $requestData[$i]['pet_name'] = $temp[0]['name'];
-        $requestData[$i]['photo_path'] = $temp[0]['photo_path'];
+    foreach ($requestData as $key => $req) {
+        $petInfo = $Pet->get_data_by_constraint('listed_pet', 'id', $req['pet_id'], true);
+        if ($petInfo) {
+            $requestData[$key]['pet_name'] = $petInfo[0]['name'];
+            $requestData[$key]['photo_path'] = $petInfo[0]['photo_path'];
+        }
     }
 } else {
-    $requestData = 0;
+    $requestData = [];
 }
 
+require(ROOT . 'app/controller/base.php');
 ?>
-
-<?php require(ROOT . 'app/controller/base.php'); ?>
